@@ -41,6 +41,15 @@ export default function Outputs() {
     }
   };
 
+  const toggleOutput = async (outputName: string, enable: boolean) => {
+    const action = enable ? 'on' : 'off';
+    const success = await runNiriCommand(`output ${outputName} ${action}`);
+    if (success) {
+      showSuccess(`Output ${outputName} ${enable ? 'enabled' : 'disabled'}`);
+      await handleRefresh();
+    }
+  };
+
   return (
     <NiriList
       loading={loading}
@@ -55,6 +64,8 @@ export default function Outputs() {
           ? `${(currentMode.refresh_rate / 1000).toFixed(1)}Hz`
           : 'Unknown';
 
+        const enabled = output.logical !== null;
+
         return (
           <List.Item
             key={output.name}
@@ -62,50 +73,54 @@ export default function Outputs() {
             subtitle={`${output.make} ${output.model} • ${resolution} @ ${refreshRate}`}
             icon={Icon.Monitor}
             accessories={[
+              enabled ? {} : { text: 'Off', icon: Icon.XmarkCircle },
               output.vrr_supported
                 ? { text: `VRR ${output.vrr_enabled ? 'On' : 'Off'}`, icon: Icon.Gear }
                 : {},
-              { text: `Scale: ${output.logical.scale}x`, icon: Icon.Window },
+              { text: `Scale: ${output.logical?.scale ?? 1}x`, icon: Icon.Window },
             ]}
             actions={
               <ActionPanel>
-                 <Action
-                   title="Focus Monitor"
-                   icon={Icon.Eye}
-                   onAction={() => focusMonitor(output.name)}
-                 />
-                 <Action
-                   title="Set Dynamic Cast to Monitor"
-                   icon={Icon.Camera}
-                   onAction={() => setDynamicCastMonitor(output.name)}
-                 />
-                {output.vrr_supported && (
+                {enabled ? (
+                  <>
+                    <Action
+                      title="Focus Monitor"
+                      icon={Icon.Eye}
+                      onAction={() => focusMonitor(output.name)}
+                    />
+                    <Action
+                      title="Set Dynamic Cast to Monitor"
+                      icon={Icon.Camera}
+                      onAction={() => setDynamicCastMonitor(output.name)}
+                    />
+                    <Action
+                      title="Disable Output"
+                      icon={Icon.XmarkCircle}
+                      onAction={() => toggleOutput(output.name, false)}
+                    />
+                    {output.vrr_supported && (
+                      <Action
+                        title={`VRR ${output.vrr_enabled ? 'Off' : 'On'}`}
+                        icon={Icon.Gear}
+                        onAction={() => toggleVRR(output.name, !output.vrr_enabled)}
+                      />
+                    )}
+                    {[1, 1.5, 1.75, 2].map((scale) => (
+                      <Action
+                        key={scale}
+                        title={`Set Scale to ${scale}x`}
+                        icon={Icon.Window}
+                        onAction={() => setOutputScale(output.name, scale)}
+                      />
+                    ))}
+                  </>
+                ) : (
                   <Action
-                    title={`VRR ${output.vrr_enabled ? 'Off' : 'On'}`}
-                    icon={Icon.Gear}
-                    onAction={() => toggleVRR(output.name, !output.vrr_enabled)}
+                    title="Enable Output"
+                    icon={Icon.CheckCircle}
+                    onAction={() => toggleOutput(output.name, true)}
                   />
                 )}
-                <Action
-                  title="Set Scale to 1x"
-                  icon={Icon.Window}
-                  onAction={() => setOutputScale(output.name, 1)}
-                />
-                <Action
-                  title="Set Scale to 1.5x"
-                  icon={Icon.Window}
-                  onAction={() => setOutputScale(output.name, 1.5)}
-                />
-                <Action
-                  title="Set Scale to 1.75x"
-                  icon={Icon.Window}
-                  onAction={() => setOutputScale(output.name, 1.75)}
-                />
-                <Action
-                  title="Set Scale to 2x"
-                  icon={Icon.Window}
-                  onAction={() => setOutputScale(output.name, 2)}
-                />
                 <Action.CopyToClipboard title="Copy Output Name" content={output.name} />
                 <Action.CopyToClipboard
                   title="Copy Model"

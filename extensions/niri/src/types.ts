@@ -29,7 +29,7 @@ export interface Output {
     height: number;
     scale: number;
     transform: string;
-  };
+  } | null;
 }
 
 export interface Window {
